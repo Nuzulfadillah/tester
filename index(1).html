@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Panduan Praktik: RESTful API Panen Petani - Integrasi Sistem</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0f1117;--bg2:#161b27;--bg3:#1e2535;--bg4:#252d3d;
+  --text:#e2e8f0;--text2:#94a3b8;--text3:#64748b;
+  --border:#2a3347;--border2:#334155;
+  --accent:#6366f1;--accent2:#818cf8;
+  --green:#10b981;--green-bg:rgba(16,185,129,.12);--green-border:rgba(16,185,129,.3);
+  --blue:#3b82f6;--blue-bg:rgba(59,130,246,.12);--blue-border:rgba(59,130,246,.3);
+  --amber:#f59e0b;--amber-bg:rgba(245,158,11,.12);--amber-border:rgba(245,158,11,.3);
+  --red:#ef4444;--red-bg:rgba(239,68,68,.12);--red-border:rgba(239,68,68,.3);
+  --teal:#14b8a6;--teal-bg:rgba(20,184,166,.12);--teal-border:rgba(20,184,166,.3);
+  --purple:#a855f7;--purple-bg:rgba(168,85,247,.12);--purple-border:rgba(168,85,247,.3);
+  --radius:8px;--radius-lg:12px;--radius-xl:16px;
+}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);line-height:1.7;font-size:15px}
+code,pre,kbd{font-family:'JetBrains Mono',monospace}
+a{color:var(--accent2);text-decoration:none}
+a:hover{text-decoration:underline}
+
+/* ─── LAYOUT ─── */
+.layout{display:flex;min-height:100vh}
+.sidebar{width:260px;min-width:260px;background:var(--bg2);border-right:1px solid var(--border);position:fixed;top:0;left:0;height:100vh;overflow-y:auto;display:flex;flex-direction:column}
+.main{margin-left:260px;flex:1;max-width:900px;padding:2.5rem 2.5rem 4rem}
+
+/* ─── SIDEBAR ─── */
+.sidebar-header{padding:1.25rem 1.25rem 1rem;border-bottom:1px solid var(--border)}
+.sidebar-brand{font-size:11px;font-weight:600;color:var(--accent2);text-transform:uppercase;letter-spacing:.1em;margin-bottom:4px}
+.sidebar-title{font-size:13px;font-weight:600;color:var(--text);line-height:1.4}
+.progress-wrap{padding:.75rem 1.25rem;border-bottom:1px solid var(--border);background:var(--bg3)}
+.progress-label{font-size:11px;color:var(--text3);margin-bottom:6px;display:flex;justify-content:space-between}
+.progress-bar{height:4px;background:var(--border2);border-radius:2px;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:2px;transition:width .4s ease;width:0%}
+.sidebar-nav{flex:1;padding:.75rem 0}
+.nav-group-label{font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.1em;padding:.5rem 1.25rem .25rem}
+.nav-item{display:flex;align-items:center;gap:8px;padding:6px 1.25rem;font-size:12.5px;color:var(--text2);cursor:pointer;transition:all .15s;border-left:2px solid transparent}
+.nav-item:hover{background:var(--bg3);color:var(--text)}
+.nav-item.active{background:var(--bg4);color:var(--accent2);border-left-color:var(--accent)}
+.nav-item.done .nav-num{background:var(--green);color:#fff;border-color:var(--green)}
+.nav-num{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--border2);font-size:10px;font-weight:600;display:flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--text3)}
+.nav-dot{width:6px;height:6px;border-radius:50%;background:var(--border2);flex-shrink:0}
+.nav-item.active .nav-dot{background:var(--accent)}
+.badge-sm{font-size:9px;font-weight:600;padding:1px 5px;border-radius:4px;margin-left:auto}
+.badge-pub{background:var(--green-bg);color:var(--green);border:1px solid var(--green-border)}
+.badge-pro{background:var(--purple-bg);color:var(--purple);border:1px solid var(--purple-border)}
+
+/* ─── HERO ─── */
+.hero{margin-bottom:2.5rem;padding-bottom:2rem;border-bottom:1px solid var(--border)}
+.hero-eyebrow{display:flex;align-items:center;gap:8px;margin-bottom:.75rem}
+.eyebrow-text{font-size:12px;font-weight:500;color:var(--accent2)}
+.eyebrow-sep{color:var(--text3)}
+.hero h1{font-size:28px;font-weight:700;line-height:1.3;margin-bottom:.75rem;background:linear-gradient(135deg,#e2e8f0 0%,var(--accent2) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hero-desc{font-size:14px;color:var(--text2);line-height:1.75;max-width:640px;margin-bottom:1.25rem}
+.tech-chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{font-size:12px;font-weight:500;padding:4px 12px;border-radius:20px;border:1px solid var(--border2);color:var(--text2);background:var(--bg3)}
+.chip.node{border-color:var(--green-border);color:var(--green);background:var(--green-bg)}
+.chip.exp{border-color:var(--blue-border);color:var(--blue);background:var(--blue-bg)}
+.chip.key{border-color:var(--amber-border);color:var(--amber);background:var(--amber-bg)}
+.chip.hateoas{border-color:var(--purple-border);color:var(--purple);background:var(--purple-bg)}
+
+/* ─── SECTIONS ─── */
+.section{margin-bottom:3rem;scroll-margin-top:80px}
+.section-header{display:flex;align-items:center;gap:12px;margin-bottom:1.25rem}
+.section-num{width:32px;height:32px;border-radius:var(--radius);background:var(--accent);font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;color:#fff}
+.section-title{font-size:20px;font-weight:700}
+h3{font-size:15px;font-weight:600;margin:1.5rem 0 .6rem;color:var(--text)}
+p{font-size:13.5px;color:var(--text2);margin-bottom:.75rem;line-height:1.75}
+hr.div{border:none;border-top:1px solid var(--border);margin:2.5rem 0}
+
+/* ─── TABLE ─── */
+.tbl-wrap{border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;margin:1rem 0}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;font-size:11px;font-weight:600;color:var(--text3);padding:9px 14px;border-bottom:1px solid var(--border);background:var(--bg3);text-transform:uppercase;letter-spacing:.04em}
+td{padding:10px 14px;border-bottom:1px solid var(--border);vertical-align:top;color:var(--text2);font-size:13px}
+tr:last-child td{border-bottom:none}
+td:first-child{color:var(--text);font-weight:500}
+tr:hover td{background:var(--bg3)}
+
+/* ─── CODE ─── */
+.code-block{position:relative;background:#0d1117;border:1px solid var(--border);border-radius:var(--radius-lg);margin:.75rem 0;overflow:hidden}
+.code-header{display:flex;align-items:center;justify-content:space-between;padding:8px 14px;background:var(--bg3);border-bottom:1px solid var(--border)}
+.code-filename{font-size:12px;font-weight:500;color:var(--text2)}
+.copy-btn{font-size:11px;font-weight:500;color:var(--accent2);background:none;border:none;cursor:pointer;padding:2px 6px;border-radius:4px;transition:background .15s}
+.copy-btn:hover{background:var(--bg4)}
+.copy-btn.copied{color:var(--green)}
+pre{padding:1rem 1.25rem;overflow-x:auto;font-size:12.5px;line-height:1.75;color:#e2e8f0}
+pre .c{color:#6e7681}
+pre .k{color:#79c0ff}
+pre .s{color:#a5d6ff}
+pre .fn{color:#d2a8ff}
+pre .num{color:#f2cc60}
+
+/* ─── INLINE CODE ─── */
+code:not(pre code){background:var(--bg4);border:1px solid var(--border2);border-radius:4px;padding:1px 6px;font-size:12px;color:#a5d6ff}
+
+/* ─── TREE ─── */
+.tree{background:#0d1117;border:1px solid var(--border);border-radius:var(--radius-lg);padding:1.25rem 1.5rem;font-family:'JetBrains Mono',monospace;font-size:12.5px;line-height:2;color:#94a3b8}
+.tree .dir{color:#e2e8f0;font-weight:600}
+.tree .file{color:#79c0ff}
+.tree .cmt{color:#6e7681}
+
+/* ─── STEPS ─── */
+.steps{counter-reset:step;margin:1rem 0}
+.step-item{display:flex;gap:14px;margin-bottom:1.25rem;position:relative}
+.step-item::before{content:none}
+.step-icon{width:28px;height:28px;border-radius:50%;background:var(--accent);font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;color:#fff;margin-top:2px}
+.step-body{flex:1}
+.step-title{font-size:14px;font-weight:600;color:var(--text);margin-bottom:4px}
+.step-desc{font-size:13px;color:var(--text2);line-height:1.65}
+
+/* ─── PRATICE CARDS ─── */
+.practice-card{border:1px solid var(--border);border-radius:var(--radius-xl);margin-bottom:1.5rem;overflow:hidden;background:var(--bg2);transition:border-color .2s}
+.practice-card:hover{border-color:var(--border2)}
+.practice-card.done{border-color:var(--green-border)}
+.practice-header{display:flex;align-items:center;gap:12px;padding:1rem 1.25rem;border-bottom:1px solid var(--border);background:var(--bg3)}
+.p-num{font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.06em}
+.p-title{font-size:14px;font-weight:600;color:var(--text);flex:1}
+.p-badges{display:flex;gap:6px;margin-left:auto}
+.badge{font-size:10px;font-weight:600;padding:2px 8px;border-radius:6px}
+.b-pub{background:var(--green-bg);color:var(--green);border:1px solid var(--green-border)}
+.b-pro{background:var(--purple-bg);color:var(--purple);border:1px solid var(--purple-border)}
+.b-auth{background:var(--blue-bg);color:var(--blue);border:1px solid var(--blue-border)}
+.b-200{background:var(--green-bg);color:var(--green);border:1px solid var(--green-border)}
+.b-201{background:var(--blue-bg);color:var(--blue);border:1px solid var(--blue-border)}
+.b-401{background:var(--amber-bg);color:var(--amber);border:1px solid var(--amber-border)}
+.b-404{background:var(--red-bg);color:var(--red);border:1px solid var(--red-border)}
+.practice-body{padding:1.25rem}
+.req-block{background:var(--bg4);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1rem 1.25rem;margin:.75rem 0}
+.req-row{display:flex;align-items:center;gap:10px;margin-bottom:6px;font-size:13px}
+.req-row:last-child{margin-bottom:0}
+.req-label{font-size:11px;font-weight:600;color:var(--text3);width:62px;flex-shrink:0;text-transform:uppercase}
+.method-pill{font-size:11px;font-weight:700;padding:2px 9px;border-radius:5px;min-width:52px;text-align:center}
+.GET{background:var(--green-bg);color:var(--green);border:1px solid var(--green-border)}
+.POST{background:var(--blue-bg);color:var(--blue);border:1px solid var(--blue-border)}
+.PUT{background:var(--amber-bg);color:var(--amber);border:1px solid var(--amber-border)}
+.PATCH{background:var(--teal-bg);color:var(--teal);border:1px solid var(--teal-border)}
+.DELETE{background:var(--red-bg);color:var(--red);border:1px solid var(--red-border)}
+.url-copy{display:flex;align-items:center;gap:6px;font-family:'JetBrains Mono',monospace;font-size:12.5px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:5px 10px;flex:1}
+.url-copy button{font-size:10px;font-weight:600;color:var(--accent2);background:none;border:none;cursor:pointer;margin-left:auto;padding:2px 5px;border-radius:3px;white-space:nowrap;font-family:'Inter',sans-serif}
+.url-copy button:hover{background:var(--bg4)}
+.header-key{color:var(--text2);font-family:'JetBrains Mono',monospace;font-size:12.5px}
+.header-key span{color:var(--amber)}
+.info-box{background:var(--blue-bg);border:1px solid var(--blue-border);border-radius:var(--radius);padding:.75rem 1rem;font-size:13px;color:var(--text2);margin:.75rem 0}
+.warn-box{background:var(--amber-bg);border:1px solid var(--amber-border);border-radius:var(--radius);padding:.75rem 1rem;font-size:13px;color:var(--text2);margin:.75rem 0}
+.check-btn{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--text3);background:none;border:1px solid var(--border2);border-radius:var(--radius);padding:5px 12px;cursor:pointer;margin-top:.75rem;transition:all .2s;font-family:'Inter',sans-serif}
+.check-btn:hover{border-color:var(--green-border);color:var(--green)}
+.check-btn.done{border-color:var(--green-border);color:var(--green);background:var(--green-bg)}
+.check-icon{width:14px;height:14px;border-radius:50%;border:1.5px solid currentColor;display:flex;align-items:center;justify-content:center;font-size:9px}
+
+/* ─── METHOD CARDS (section 4) ─── */
+.method-cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:1rem 0}
+.method-card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1rem}
+.method-card-header{display:flex;align-items:center;gap:8px;margin-bottom:.5rem}
+.method-tag{font-size:10px;font-weight:700;padding:2px 8px;border-radius:4px}
+.method-desc{font-size:12.5px;color:var(--text2);line-height:1.6}
+.tag-idempotent{font-size:10px;color:var(--green);background:var(--green-bg);border:1px solid var(--green-border);border-radius:4px;padding:1px 6px;margin-left:auto}
+.tag-notidempotent{font-size:10px;color:var(--amber);background:var(--amber-bg);border:1px solid var(--amber-border);border-radius:4px;padding:1px 6px;margin-left:auto}
+
+/* ─── LEVEL MODEL ─── */
+.level-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:1rem 0}
+.level-card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-lg);padding:.875rem;text-align:center}
+.level-card.active{border-color:var(--accent);background:rgba(99,102,241,.1)}
+.level-num{font-size:22px;font-weight:700;color:var(--text3);margin-bottom:4px}
+.level-card.active .level-num{color:var(--accent2)}
+.level-name{font-size:12px;font-weight:600;color:var(--text);margin-bottom:4px}
+.level-desc{font-size:11px;color:var(--text3);line-height:1.5}
+.level-check{font-size:14px;margin-bottom:4px}
+
+/* ─── TIPS ─── */
+.tip-card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1rem 1.25rem;margin-bottom:1rem}
+.tip-header{display:flex;align-items:center;gap:8px;margin-bottom:.5rem}
+.tip-icon{font-size:16px}
+.tip-title{font-size:13px;font-weight:600;color:var(--text)}
+.tip-body{font-size:13px;color:var(--text2);line-height:1.65}
+
+/* ─── FOOTER ─── */
+.footer{margin-top:3rem;padding-top:1.5rem;border-top:1px solid var(--border);font-size:12px;color:var(--text3);text-align:center}
+
+/* ─── RESPONSIVE ─── */
+@media(max-width:768px){
+  .sidebar{display:none}
+  .main{margin-left:0;padding:1.5rem 1rem}
+  .method-cards{grid-template-columns:1fr}
+  .level-cards{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+</head>
+<body>
+
+<div class="layout">
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-header">
+    <div class="sidebar-brand">Integrasi Sistem</div>
+    <div class="sidebar-title">Panduan Praktik: RESTful API</div>
+  </div>
+  <div class="progress-wrap">
+    <div class="progress-label">
+      <span>Progres</span>
+      <span id="progress-text">0/12</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-group-label">Dokumentasi</div>
+    <a class="nav-item" href="#pendahuluan"><span class="nav-num">1</span>Pendahuluan</a>
+    <a class="nav-item" href="#environment"><span class="nav-num">2</span>Persiapan Environment</a>
+    <a class="nav-item" href="#struktur"><span class="nav-num">3</span>Struktur Project</a>
+    <a class="nav-item" href="#penjelasan"><span class="nav-num">4</span>Penjelasan Kode</a>
+    <a class="nav-item" href="#menjalankan"><span class="nav-num">5</span>Menjalankan Server</a>
+
+    <div class="nav-group-label" style="margin-top:.5rem">Praktik Testing API</div>
+    <a class="nav-item" href="#p1"><span class="nav-dot"></span>P1: Akses Root <span class="badge-sm badge-pub">Public</span></a>
+    <a class="nav-item" href="#p2"><span class="nav-dot"></span>P2: Dokumentasi API <span class="badge-sm badge-pub">Public</span></a>
+    <a class="nav-item" href="#p3"><span class="nav-dot"></span>P3: Tanpa API Key <span class="badge-sm badge-pro">401</span></a>
+    <a class="nav-item" href="#p4"><span class="nav-dot"></span>P4: Get Panen All</a>
+    <a class="nav-item" href="#p5"><span class="nav-dot"></span>P5: Filter Data</a>
+    <a class="nav-item" href="#p6"><span class="nav-dot"></span>P6: Get by ID</a>
+    <a class="nav-item" href="#p7"><span class="nav-dot"></span>P7: Tambah Data</a>
+    <a class="nav-item" href="#p8"><span class="nav-dot"></span>P8: Update PUT</a>
+    <a class="nav-item" href="#p9"><span class="nav-dot"></span>P9: Update PATCH</a>
+    <a class="nav-item" href="#p10"><span class="nav-dot"></span>P10: Hapus Data</a>
+    <a class="nav-item" href="#p11"><span class="nav-dot"></span>P11: Endpoint 404</a>
+    <a class="nav-item" href="#p12"><span class="nav-dot"></span>P12: Test cURL</a>
+
+    <div class="nav-group-label" style="margin-top:.5rem">Penutup</div>
+    <a class="nav-item" href="#referensi"><span class="nav-num">6</span>Referensi</a>
+    <a class="nav-item" href="#tips"><span class="nav-num">7</span>Tips & Catatan</a>
+  </nav>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-eyebrow">
+    <span class="eyebrow-text">Mata Kuliah Integrasi Sistem</span>
+    <span class="eyebrow-sep">·</span>
+    <span class="eyebrow-text">Praktik API</span>
+  </div>
+  <h1>Panduan Praktik:<br>Membangun RESTful API</h1>
+  <p class="hero-desc">Panduan step-by-step membangun RESTful API Manajemen Data Panen Petani menggunakan Node.js dan Express untuk memahami konsep arsitektur REST, routing, middleware, dan testing.</p>
+  <div class="tech-chips">
+    <span class="chip node">Node.js</span>
+    <span class="chip exp">Express</span>
+    <span class="chip key">API Key Authentication</span>
+    <span class="chip hateoas">Level 3 HATEOAS</span>
+  </div>
+</div>
+
+<!-- 1. PENDAHULUAN -->
+<div class="section" id="pendahuluan">
+  <div class="section-header">
+    <div class="section-num">1</div>
+    <div class="section-title">Pendahuluan</div>
+  </div>
+  <h3>Apa yang Akan Kita Buat?</h3>
+  <p>Kita akan membangun sebuah <strong>RESTful API Manajemen Data Panen Petani</strong> menggunakan <strong>Node.js</strong> dan <strong>Express</strong>. API ini mendemonstrasikan konsep-konsep utama dari materi RESTful API yang dipelajari di kelas:</p>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Konsep dari Materi</th><th>Implementasi di Project</th></tr></thead>
+      <tbody>
+        <tr><td>Resource Naming</td><td>URL menggunakan kata benda: <code>/panen</code></td></tr>
+        <tr><td>HTTP Method (CRUD)</td><td>GET, POST, PUT, PATCH, DELETE</td></tr>
+        <tr><td>Versioning</td><td>URL prefix: <code>/api/v1/</code></td></tr>
+        <tr><td>Content Negotiation</td><td>Request &amp; response menggunakan format JSON</td></tr>
+        <tr><td>Query Filter</td><td><code>?jenis_tanaman=...</code></td></tr>
+        <tr><td>Response Status Code</td><td>Status standard: 200, 201, 401, 404</td></tr>
+        <tr><td>Authentication (API Key)</td><td>Header <code>X-API-Key</code></td></tr>
+        <tr><td>Idempotent</td><td>Method GET, PUT, DELETE bersifat idempotent</td></tr>
+        <tr><td>HATEOAS</td><td>Setiap response sukses melampirkan field <code>_links</code></td></tr>
+        <tr><td>Stateless</td><td>Setiap request independen tanpa menyimpan session di server</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3>Teknologi yang Digunakan</h3>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:.75rem">
+    <div style="background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1rem;text-align:center">
+      <div style="font-size:22px;margin-bottom:6px">🟢</div>
+      <div style="font-size:13px;font-weight:600;color:var(--green);margin-bottom:4px">Node.js</div>
+      <div style="font-size:12px;color:var(--text3)">Runtime JavaScript di sisi server (v18+ recommended)</div>
+    </div>
+    <div style="background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1rem;text-align:center">
+      <div style="font-size:22px;margin-bottom:6px">⚡</div>
+      <div style="font-size:13px;font-weight:600;color:var(--blue);margin-bottom:4px">Express</div>
+      <div style="font-size:12px;color:var(--text3)">Framework web minimalis untuk routing dan middleware</div>
+    </div>
+    <div style="background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1rem;text-align:center">
+      <div style="font-size:22px;margin-bottom:6px">🔫</div>
+      <div style="font-size:13px;font-weight:600;color:var(--purple);margin-bottom:4px">Thunder Client</div>
+      <div style="font-size:12px;color:var(--text3)">Alat pengujian REST Client di VS Code</div>
+    </div>
+  </div>
+</div>
+
+<hr class="div">
+
+<!-- 2. ENVIRONMENT -->
+<div class="section" id="environment">
+  <div class="section-header">
+    <div class="section-num">2</div>
+    <div class="section-title">Persiapan Environment</div>
+  </div>
+  <div class="steps">
+    <div class="step-item">
+      <div class="step-icon">1</div>
+      <div class="step-body">
+        <div class="step-title">Install Node.js</div>
+        <div class="step-desc">Download installer resmi Node.js di <a href="https://nodejs.org" target="_blank">nodejs.org</a>. Pilih versi LTS terbaru. Setelah instalasi selesai, verifikasi di terminal:</div>
+        <div class="code-block" style="margin-top:8px">
+          <div class="code-header"><span class="code-filename">Terminal</span><button class="copy-btn" onclick="copyCode(this)">Salin</button></div>
+          <pre>node --version && npm --version</pre>
+        </div>
+      </div>
+    </div>
+    <div class="step-item">
+      <div class="step-icon">2</div>
+      <div class="step-body">
+        <div class="step-title">Install Dependencies</div>
+        <div class="step-desc">Buka terminal di folder root project <code>panen-petani/</code>, lalu jalankan:</div>
+        <div class="code-block" style="margin-top:8px">
+          <div class="code-header"><span class="code-filename">Terminal</span><button class="copy-btn" onclick="copyCode(this)">Salin</button></div>
+          <pre>npm install</pre>
+        </div>
+        <div class="step-desc" style="margin-top:8px">Perintah ini mengunduh semua package ke dalam folder <code>node_modules/</code>: <strong>express</strong> sebagai framework utama, dan <strong>nodemon</strong> untuk auto-restart saat development.</div>
+      </div>
+    </div>
+    <div class="step-item">
+      <div class="step-icon">3</div>
+      <div class="step-body">
+        <div class="step-title">Install Thunder Client di VS Code</div>
+        <div class="step-desc">1. Buka VS Code → Extensions (<code>Ctrl+Shift+X</code>)<br>2. Ketik <code>Thunder Client</code> di kolom pencarian<br>3. Klik Install pada ekstensi berlambang petir ungu<br>4. Ikon Thunder Client muncul di sidebar kiri VS Code</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<hr class="div">
+
+<!-- 3. STRUKTUR -->
+<div class="section" id="struktur">
+  <div class="section-header">
+    <div class="section-num">3</div>
+    <div class="section-title">Struktur Project</div>
+  </div>
+  <h3>Folder & File Tree</h3>
+  <div class="tree">
+<span class="dir">panen-petani/</span>
+├── <span class="file">package.json</span>         <span class="cmt">← Konfigurasi &amp; Dependencies</span>
+├── <span class="file">.gitignore</span>
+└── src/
+    ├── <span class="file">server.js</span>          <span class="cmt">← Entry point server utama</span>
+    ├── data/
+    │   └── <span class="file">panen.js</span>       <span class="cmt">← Database in-memory (mock)</span>
+    ├── middleware/
+    │   ├── <span class="file">logger.js</span>      <span class="cmt">← Logging request masuk</span>
+    │   └── <span class="file">apiKey.js</span>      <span class="cmt">← Validasi Key Authentication</span>
+    └── routes/
+        └── <span class="file">panen.js</span>       <span class="cmt">← Endpoint CRUD handler</span>
+  </div>
+  <h3>Alur Request (Lifecycle)</h3>
+  <p>Setiap HTTP Request melewati serangkaian pipeline middleware di Express sebelum menghasilkan response:</p>
+  <div style="display:flex;flex-direction:column;gap:6px;margin:1rem 0">
+    <div style="display:flex;align-items:center;gap:10px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:9px 14px;font-size:13px">
+      <span style="width:22px;height:22px;border-radius:50%;background:var(--accent);font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;color:#fff">1</span>
+      <span><strong style="color:var(--text)">Client Request</strong> <span style="color:var(--text3)">(Thunder Client / Postman / cURL)</span></span>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:9px 14px;font-size:13px">
+      <span style="width:22px;height:22px;border-radius:50%;background:var(--bg4);font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--text2)">2</span>
+      <span><strong style="color:var(--text)">JSON Parser</strong> <span style="color:var(--text3)">→ Parse body request</span></span>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:9px 14px;font-size:13px">
+      <span style="width:22px;height:22px;border-radius:50%;background:var(--bg4);font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--text2)">3</span>
+      <span><strong style="color:var(--text)">Logger Middleware</strong> <span style="color:var(--text3)">→ Catat log aktivitas</span></span>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:9px 14px;font-size:13px">
+      <span style="width:22px;height:22px;border-radius:50%;background:var(--bg4);font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--text2)">4</span>
+      <span><strong style="color:var(--text)">API Key Auth</strong> <span style="color:var(--text3)">→ Validasi header X-API-Key</span></span>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:9px 14px;font-size:13px">
+      <span style="width:22px;height:22px;border-radius:50%;background:var(--bg4);font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--text2)">5</span>
+      <span><strong style="color:var(--text)">Route Handler</strong> <span style="color:var(--text3)">→ CRUD Controller</span></span>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:9px 14px;font-size:13px">
+      <span style="width:22px;height:22px;border-radius:50%;background:var(--green);font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;color:#fff">6</span>
+      <span><strong style="color:var(--text)">JSON Response</strong> <span style="color:var(--text3)">→ Kirim JSON 2xx / 4xx</span></span>
+    </div>
+  </div>
+</div>
+
+<hr class="div">
+
+<!-- 4. PENJELASAN KODE -->
+<div class="section" id="penjelasan">
+  <div class="section-header">
+    <div class="section-num">4</div>
+    <div class="section-title">Penjelasan Kode</div>
+  </div>
+
+  <h3>4.1 package.json — Konfigurasi Project</h3>
+  <div class="code-block">
+    <div class="code-header"><span class="code-filename">package.json</span><button class="copy-btn" onclick="copyCode(this)">Salin</button></div>
+    <pre>{
+  <span class="s">"name"</span>: <span class="s">"panen-petani"</span>,
+  <span class="s">"scripts"</span>: {
+    <span class="s">"start"</span>: <span class="s">"node src/server.js"</span>,
+    <span class="s">"dev"</span>: <span class="s">"nodemon src/server.js"</span>
+  },
+  <span class="s">"dependencies"</span>: {
+    <span class="s">"express"</span>: <span class="s">"^4.18.2"</span>
+  },
+  <span class="s">"devDependencies"</span>: {
+    <span class="s">"nodemon"</span>: <span class="s">"^3.0.1"</span>
+  }
+}</pre>
+  </div>
+
+  <h3>4.2 src/server.js — Entry Point Aplikasi</h3>
+  <div class="code-block">
+    <div class="code-header"><span class="code-filename">src/server.js</span><button class="copy-btn" onclick="copyCode(this)">Salin</button></div>
+    <pre><span class="k">const</span> express = <span class="fn">require</span>(<span class="s">'express'</span>);
+<span class="k">const</span> app = <span class="fn">express</span>();
+
+app.<span class="fn">use</span>(express.<span class="fn">json</span>()); <span class="c">// Parsing JSON body</span>
+app.<span class="fn">use</span>(logger);          <span class="c">// Log setiap request</span>
+
+<span class="c">// Middleware API Key diletakkan sebelum route</span>
+app.<span class="fn">use</span>(<span class="s">'/api/v1/panen'</span>, apiKeyAuth, panenRoutes);</pre>
+  </div>
+
+  <h3>4.3 CRUD Operations</h3>
+  <div class="method-cards">
+    <div class="method-card">
+      <div class="method-card-header">
+        <span class="method-pill GET">GET</span>
+        <span style="font-size:13px;font-weight:600;color:var(--text)">Ambil Data</span>
+        <span class="tag-idempotent">Idempotent</span>
+      </div>
+      <div class="method-desc">Mengembalikan seluruh daftar panen atau data spesifik jika ditambahkan parameter ID. Dapat difilter dengan <code>?jenis_tanaman=</code></div>
+    </div>
+    <div class="method-card">
+      <div class="method-card-header">
+        <span class="method-pill POST">POST</span>
+        <span style="font-size:13px;font-weight:600;color:var(--text)">Tambah Baru</span>
+        <span class="tag-notidempotent">Non-Idempotent</span>
+      </div>
+      <div class="method-desc">Membuat data panen baru di array server. Mengirim request berulang kali dengan payload sama akan terus menambah data baru.</div>
+    </div>
+    <div class="method-card">
+      <div class="method-card-header">
+        <span class="method-pill PUT">PUT</span>
+        <span style="font-size:13px;font-weight:600;color:var(--text)">Full Update</span>
+        <span class="tag-idempotent">Idempotent</span>
+      </div>
+      <div class="method-desc">Pembaruan menyeluruh. Mewajibkan client mengirimkan <strong>seluruh field data</strong>. Field yang tidak dikirim akan menjadi null.</div>
+    </div>
+    <div class="method-card">
+      <div class="method-card-header">
+        <span class="method-pill PATCH">PATCH</span>
+        <span style="font-size:13px;font-weight:600;color:var(--text)">Partial Update</span>
+        <span class="tag-idempotent">Idempotent</span>
+      </div>
+      <div class="method-desc">Pembaruan sebagian. Cukup kirim field yang ingin diubah. Field lain tetap aman di memory server.</div>
+    </div>
+    <div class="method-card" style="grid-column:1/-1">
+      <div class="method-card-header">
+        <span class="method-pill DELETE">DELETE</span>
+        <span style="font-size:13px;font-weight:600;color:var(--text)">Hapus Data</span>
+        <span class="tag-idempotent">Idempotent</span>
+      </div>
+      <div class="method-desc">Menghapus data panen dari array. Delete pertama mengembalikan 200 OK. Delete kedua pada ID sama mengembalikan 404, namun kondisi akhir (data terhapus) tetap sama — idempotent terpenuhi.</div>
+    </div>
+  </div>
+
+  <h3>4.4 Format Response JSON Konsisten</h3>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:.75rem 0">
+    <div>
+      <div style="font-size:11px;font-weight:600;color:var(--green);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">Response Sukses — 200/201</div>
+      <div class="code-block">
+        <pre style="font-size:12px">{
+  <span class="s">"success"</span>: <span class="num">true</span>,
+  <span class="s">"message"</span>: <span class="s">"Data berhasil diambil"</span>,
+  <span class="s">"data"</span>: { ... },
+  <span class="s">"_links"</span>: {
+    <span class="s">"self"</span>: {
+      <span class="s">"href"</span>: <span class="s">"/api/v1/panen/401"</span>,
+      <span class="s">"method"</span>: <span class="s">"GET"</span>
+    }
+  }
+}</pre>
+      </div>
+    </div>
+    <div>
+      <div style="font-size:11px;font-weight:600;color:var(--red);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">Response Error — 4xx</div>
+      <div class="code-block">
+        <pre style="font-size:12px">{
+  <span class="s">"success"</span>: <span class="num">false</span>,
+  <span class="s">"error"</span>: {
+    <span class="s">"code"</span>: <span class="num">404</span>,
+    <span class="s">"message"</span>: <span class="s">"Data panen
+tidak ditemukan"</span>
+  }
+}</pre>
+      </div>
+    </div>
+  </div>
+</div>
+
+<hr class="div">
+
+<!-- 5. MENJALANKAN -->
+<div class="section" id="menjalankan">
+  <div class="section-header">
+    <div class="section-num">5</div>
+    <div class="section-title">Menjalankan Server</div>
+  </div>
+  <p>Jalankan perintah ini di root folder project untuk mengaktifkan local server:</p>
+  <div class="code-block">
+    <div class="code-header"><span class="code-filename">Terminal</span><button class="copy-btn" onclick="copyCode(this)">Salin</button></div>
+    <pre>npm run dev</pre>
+  </div>
+  <p>Output log server yang diharapkan jika berhasil:</p>
+  <div class="code-block">
+    <div class="code-header"><span class="code-filename">server.log</span></div>
+    <pre>✅ Server berjalan aktif di http://localhost:3000
+📖 Dokumentasi API: http://localhost:3000/api/docs
+🌾 Endpoint panen: http://localhost:3000/api/v1/panen</pre>
+  </div>
+</div>
+
+<hr class="div">
+
+<!-- 6. TESTING -->
+<div class="section" id="testing">
+  <div class="section-header">
+    <div class="section-num">6</div>
+    <div class="section-title">Praktik: Testing API</div>
+  </div>
+  <div class="info-box">
+    <strong>⚡ Informasi Penting Sebelum Testing</strong><br>
+    Semua endpoint CRUD yang terproteksi (<code>/api/v1/panen</code>) membutuhkan header autentikasi. Tambahkan ini di tab <strong>Headers</strong> pada Thunder Client:
+    <div style="display:flex;gap:12px;margin-top:.6rem;flex-wrap:wrap">
+      <div style="background:var(--bg);border:1px solid var(--border2);border-radius:var(--radius);padding:5px 10px;font-family:'JetBrains Mono',monospace;font-size:12.5px">Header Key: <span style="color:var(--amber)">X-API-Key</span></div>
+      <div style="background:var(--bg);border:1px solid var(--border2);border-radius:var(--radius);padding:5px 10px;font-family:'JetBrains Mono',monospace;font-size:12.5px">Header Value: <span style="color:var(--green)">tif-api-key-panen-2026</span></div>
+    </div>
+  </div>
+
+  <!-- P1 -->
+  <div class="practice-card" id="p1" data-id="1">
+    <div class="practice-header">
+      <div>
+        <div class="p-num">Praktik 1</div>
+        <div class="p-title">Akses Root Server</div>
+      </div>
+      <div class="p-badges"><span class="badge b-pub">Public</span><span class="badge b-200">200 OK</span></div>
+    </div>
+    <div class="practice-body">
+      <p>Uji konektivitas dasar ke server. Respons selamat datang menunjukkan server berjalan normal.</p>
+      <div class="req-block">
+        <div class="req-row"><span class="req-label">Method</span><span class="method-pill GET">GET</span></div>
+        <div class="req-row"><span class="req-label">URL</span><div class="url-copy"><span>http://localhost:3000/</span><button onclick="copyText('http://localhost:3000/', this)">Salin</button></div></div>
+        <div class="req-row"><span class="req-label">Headers</span><span style="font-size:13px;color:var(--text3)">Tidak ada (Kosong)</span></div>
+      </div>
+      <p style="font-size:12px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">Expected Response (Status 200 OK):</p>
+      <div class="code-block"><pre style="font-size:12px">{
+  <span class="s">"success"</span>: <span class="num">true</span>,
+  <span class="s">"message"</span>: <span class="s">"👋 Selamat datang di RESTful API Panen Petani!"</span>,
+  <span class="s">"version"</span>: <span class="s">"1.0.0"</span>
+}</pre></div>
+      <button class="check-btn" onclick="markDone(this, 1)"><span class="check-icon">✓</span>Tandai Selesai</button>
+    </div>
+  </div>
+
+  <!-- P2 -->
+  <div class="practice-card" id="p2" data-id="2">
+    <div class="practice-header">
+      <div>
+        <div class="p-num">Praktik 2</div>
+        <div class="p-title">Lihat Dokumentasi API</div>
+      </div>
+      <div class="p-badges"><span class="badge b-pub">Public</span><span class="badge b-200">200 OK</span></div>
+    </div>
+    <div class="practice-body">
+      <p>Akses endpoint dokumentasi untuk melihat deskripsi skema respons, parameter query, serta instruksi autentikasi header.</p>
+      <div class="req-block">
+        <div class="req-row"><span class="req-label">Method</span><span class="method-pill GET">GET</span></div>
+        <div class="req-row"><span class="req-label">URL</span><div class="url-copy"><span>http://localhost:3000/api/docs</span><button onclick="copyText('http://localhost:3000/api/docs', this)">Salin</button></div></div>
+        <div class="req-row"><span class="req-label">Headers</span><span style="font-size:13px;color:var(--text3)">Tidak ada (Kosong)</span></div>
+      </div>
+      <div class="code-block"><pre style="font-size:12px">{
+  <span class="s">"success"</span>: <span class="num">true</span>,
+  <span class="s">"message"</span>: <span class="s">"Dokumentasi API Panen Petani"</span>,
+  <span class="s">"apiKey"</span>: { <span class="s">"header"</span>: <span class="s">"X-API-Key"</span>, <span class="s">"value"</span>: <span class="s">"tif-api-key-panen-2026"</span> }
+}</pre></div>
+      <button class="check-btn" onclick="markDone(this, 2)"><span class="check-icon">✓</span>Tandai Selesai</button>
+    </div>
+  </div>
+
+  <!-- P3 -->
+  <div class="practice-card" id="p3" data-id="3">
+    <div class="practice-header">
+      <div>
+        <div class="p-num">Praktik 3 · Protected</div>
+        <div class="p-title">Akses Tanpa API Key (Uji Keamanan)</div>
+      </div>
+      <div class="p-badges"><span class="badge b-401">401</span></div>
+    </div>
+    <div class="practice-body">
+      <p>Kirim request ke endpoint panen <strong>tanpa</strong> melampirkan autentikasi untuk memastikan middleware API Key berjalan dengan benar.</p>
+      <div class="req-block">
+        <div class="req-row"><span class="req-label">Method</span><span class="method-pill GET">GET</span></div>
+        <div class="req-row"><span class="req-label">URL</span><div class="url-copy"><span>http://localhost:3000/api/v1/panen</span><button onclick="copyText('http://localhost:3000/api/v1/panen', this)">Salin</button></div></div>
+        <div class="req-row"><span class="req-label">Headers</span><span style="font-size:13px;color:var(--red)">Jangan kirim header X-API-Key</span></div>
+      </div>
+      <div class="code-block"><pre style="font-size:12px">{
+  <span class="s">"success"</span>: <span class="num">false</span>,
+  <span class="s">"error"</span>: { <span class="s">"code"</span>: <span class="num">401</span>, <span class="s">"message"</span>: <span class="s">"API Key diperlukan. Kirim header: X-API-Key"</span> }
+}</pre></div>
+      <button class="check-btn" onclick="markDone(this, 3)"><span class="check-icon">✓</span>Tandai Selesai</button>
+    </div>
+  </div>
+
+  <!-- P4 -->
+  <div class="practice-card" id="p4" data-id="4">
+    <div class="practice-header">
+      <div>
+        <div class="p-num">Praktik 4 · Authenticated</div>
+        <div class="p-title">Ambil Semua Data Panen</div>
+      </div>
+      <div class="p-badges"><span class="badge b-auth">Auth</span><span class="badge b-200">200 OK</span></div>
+    </div>
+    <div class="practice-body">
+      <p>Kirim request GET dengan API Key yang valid. Server akan mengembalikan seluruh data panen dalam bentuk array of objects.</p>
+      <div class="req-block">
+        <div class="req-row"><span class="req-label">Method</span><span class="method-pill GET">GET</span></div>
+        <div class="req-row"><span class="req-label">URL</span><div class="url-copy"><span>http://localhost:3000/api/v1/panen</span><button onclick="copyText('http://localhost:3000/api/v1/panen', this)">Salin</button></div></div>
+        <div class="req-row"><span class="req-label">Headers</span><span class="header-key"><span>X-API-Key:</span> <span style="color:var(--green)">tif-api-key-panen-2026</span></span></div>
+      </div>
+      <button class="check-btn" onclick="markDone(this, 4)"><span class="check-icon">✓</span>Tandai Selesai</button>
+    </div>
+  </div>
+
+  <!-- P5 -->
+  <div class="practice-card" id="p5" data-id="5">
+    <div class="practice-header">
+      <div>
+        <div class="p-num">Praktik 5 · Authenticated</div>
+        <div class="p-title">Filter Data (Query Parameter)</div>
+      </div>
+      <div class="p-badges"><span class="badge b-auth">Auth</span><span class="badge b-200">200 OK</span></div>
+    </div>
+    <div class="practice-body">
+      <p>Uji parameter penyaringan data menggunakan query string.</p>
+      <div class="req-block">
+        <div class="req-row"><span class="req-label">Method</span><span class="method-pill GET">GET</span></div>
+        <div class="req-row"><span class="req-label">URL</span><div class="url-copy"><span>http://localhost:3000/api/v1/panen?jenis_tanaman=Padi</span><button onclick="copyText('http://localhost:3000/api/v1/panen?jenis_tanaman=Padi', this)">Salin</button></div></div>
+        <div class="req-row"><span class="req-label">Headers</span><span class="header-key">X-API-Key: <span style="color:var(--green)">tif-api-key-panen-2026</span></span></div>
+      </div>
+      <button class="check-btn" onclick="markDone(this, 5)"><span class="check-icon">✓</span>Tandai Selesai</button>
+    </div>
+  </div>
+
+  <!-- P6 -->
+  <div class="practice-card" id="p6" data-id="6">
+    <div class="practice-header">
+      <div>
+        <div class="p-num">Praktik 6 · Authenticated</div>
+        <div class="p-title">Ambil Data by ID</div>
+      </div>
+      <div class="p-badges"><span class="badge b-auth">Auth</span><span class="badge b-200">200 OK</span></div>
+    </div>
+    <div class="practice-body">
+      <p>Ambil data spesifik menggunakan ID (<code>id_panen</code>) yang diperoleh dari response Praktik 4.</p>
+      <div class="req-block">
+        <div class="req-row"><span class="req-label">Method</span><span class="method-pill GET">GET</span></div>
+        <div class="req-row"><span class="req-label">URL</span><div class="url-copy"><span>http://localhost:3000/api/v1/panen/401</span><button onclick="copyText('http://localhost:3000/api/v1/panen/401', this)">Salin</button></div></div>
+        <div class="req-row"><span class="req-label">Headers</span><span class="header-key">X-API-Key: <span style="color:var(--green)">tif-api-key-panen-2026</span></span></div>
+      </div>
+      <div class="code-block"><pre style="font-size:12px">{
+  <span class="s">"success"</span>: <span class="num">true</span>,
+  <span class="s">"message"</span>: <span class="s">"Data panen ditemukan"</span>,
+  <span class="s">"data"</span>: { <span class="s">"id_panen"</span>: <span class="num">401</span>, <span class="s">"jenis_tanaman"</span>: <span class="s">"Padi Varietas Unggul"</span> }
+}</pre></div>
+      <button class="check-btn" onclick="markDone(this, 6)"><span class="check-icon">✓</span>Tandai Selesai</button>
+    </div>
+  </div>
+
+  <!-- P7 -->
+  <div class="practice-card" id="p7" data-id="7">
+    <div class="practice-header">
+      <div>
+        <div class="p-num">Praktik 7 · Authenticated</div>
+        <div class="p-title">Tambah Data Panen Baru (POST)</div>
+      </div>
+      <div class="p-badges"><span class="badge b-auth">Auth</span><span class="badge b-201">201 Created</span></div>
+    </div>
+    <div class="practice-body">
+      <p>Kirim data panen baru menggunakan HTTP POST. Server akan menyimpan data baru tersebut di memory.</p>
+      <div class="req-block">
+        <div class="req-row"><span class="req-label">Method</span><span class="method-pill POST">POST</span></div>
+        <div class="req-row"><span class="req-label">URL</span><div class="url-copy"><span>http://localhost:3000/api/v1/panen</span><button onclick="copyText('http://localhost:3000/api/v1/panen', this)">Salin</button></div></div>
+        <div class="req-row"><span class="req-label">Headers</span><span class="header-key">X-API-Key: <span style="color:var(--green)">tif-api-key-panen-2026</span></span></div>
+        <div class="req-row"><span class="req-label">Headers</span><span class="header-key">Content-Type: <span style="color:var(--blue)">application/json</span></span></div>
+      </div>
+      <div class="code-block">
+        <div class="code-header"><span class="code-filename">Request Body (JSON)</span><button class="copy-btn" onclick="copyCode(this)">Salin</button></div>
+        <pre style="font-size:12px">{
+  <span class="s">"id_petani"</span>: <span class="num">3</span>,
+  <span class="s">"jenis_tanaman"</span>: <span class="s">"Kelapa"</span>,
+  <span class="s">"berat_kg"</span>: <span class="num">1000</span>
+}</pre>
+      </div>
+      <div class="code-block"><pre style="font-size:12px">{ <span class="s">"success"</span>: <span class="num">true</span>, <span class="s">"message"</span>: <span class="s">"Data panen berhasil ditambahkan"</span> }</pre></div>
+      <button class="check-btn" onclick="markDone(this, 7)"><span class="check-icon">✓</span>Tandai Selesai</button>
+    </div>
+  </div>
+
+  <!-- P8 -->
+  <div class="practice-card" id="p8" data-id="8">
+    <div class="practice-header">
+      <div>
+        <div class="p-num">Praktik 8 · Authenticated</div>
+        <div class="p-title">Update Seluruh Data (PUT)</div>
+      </div>
+      <div class="p-badges"><span class="badge b-auth">Auth</span><span class="badge b-200">200 OK</span></div>
+    </div>
+    <div class="practice-body">
+      <p>Lakukan modifikasi seluruh field data panen secara utuh (Full Update). Wajib kirim semua field.</p>
+      <div class="req-block">
+        <div class="req-row"><span class="req-label">Method</span><span class="method-pill PUT">PUT</span></div>
+        <div class="req-row"><span class="req-label">URL</span><div class="url-copy"><span>http://localhost:3000/api/v1/panen/403</span><button onclick="copyText('http://localhost:3000/api/v1/panen/403', this)">Salin</button></div></div>
+        <div class="req-row"><span class="req-label">Headers</span><span class="header-key">X-API-Key: <span style="color:var(--green)">tif-api-key-panen-2026</span></span></div>
+      </div>
+      <div class="code-block">
+        <div class="code-header"><span class="code-filename">Payload JSON Body</span><button class="copy-btn" onclick="copyCode(this)">Salin</button></div>
+        <pre style="font-size:12px">{ <span class="s">"jenis_tanaman"</span>: <span class="s">"Kacang Panjang"</span>, <span class="s">"berat_kg"</span>: <span class="num">1000</span> }</pre>
+      </div>
+      <button class="check-btn" onclick="markDone(this, 8)"><span class="check-icon">✓</span>Tandai Selesai</button>
+    </div>
+  </div>
+
+  <!-- P9 -->
+  <div class="practice-card" id="p9" data-id="9">
+    <div class="practice-header">
+      <div>
+        <div class="p-num">Praktik 9 · Authenticated</div>
+        <div class="p-title">Update Sebagian Data (PATCH)</div>
+      </div>
+      <div class="p-badges"><span class="badge b-auth">Auth</span><span class="badge b-200">200 OK</span></div>
+    </div>
+    <div class="practice-body">
+      <p>Lakukan modifikasi sebagian field saja. Cukup kirim field yang ingin diubah — field lain tetap aman.</p>
+      <div class="req-block">
+        <div class="req-row"><span class="req-label">Method</span><span class="method-pill PATCH">PATCH</span></div>
+        <div class="req-row"><span class="req-label">URL</span><div class="url-copy"><span>http://localhost:3000/api/v1/panen/403</span><button onclick="copyText('http://localhost:3000/api/v1/panen/403', this)">Salin</button></div></div>
+        <div class="req-row"><span class="req-label">Headers</span><span class="header-key">X-API-Key: <span style="color:var(--green)">tif-api-key-panen-2026</span></span></div>
+      </div>
+      <div class="code-block">
+        <div class="code-header"><span class="code-filename">Payload (hanya field yang berubah)</span><button class="copy-btn" onclick="copyCode(this)">Salin</button></div>
+        <pre style="font-size:12px">{ <span class="s">"jenis_tanaman"</span>: <span class="s">"Cabai Rawit"</span> }</pre>
+      </div>
+      <button class="check-btn" onclick="markDone(this, 9)"><span class="check-icon">✓</span>Tandai Selesai</button>
+    </div>
+  </div>
+
+  <!-- P10 -->
+  <div class="practice-card" id="p10" data-id="10">
+    <div class="practice-header">
+      <div>
+        <div class="p-num">Praktik 10 · Authenticated</div>
+        <div class="p-title">Hapus Data Panen (DELETE)</div>
+      </div>
+      <div class="p-badges"><span class="badge b-auth">Auth</span><span class="badge b-200">200 OK</span></div>
+    </div>
+    <div class="practice-body">
+      <p>Hapus record panen tertentu dari array database in-memory menggunakan metode DELETE.</p>
+      <div class="req-block">
+        <div class="req-row"><span class="req-label">Method</span><span class="method-pill DELETE">DELETE</span></div>
+        <div class="req-row"><span class="req-label">URL</span><div class="url-copy"><span>http://localhost:3000/api/v1/panen/408</span><button onclick="copyText('http://localhost:3000/api/v1/panen/408', this)">Salin</button></div></div>
+        <div class="req-row"><span class="req-label">Headers</span><span class="header-key">X-API-Key: <span style="color:var(--green)">tif-api-key-panen-2026</span></span></div>
+      </div>
+      <div class="code-block"><pre style="font-size:12px">{ <span class="s">"success"</span>: <span class="num">true</span>, <span class="s">"message"</span>: <span class="s">"Data panen berhasil dihapus"</span> }</pre></div>
+      <button class="check-btn" onclick="markDone(this, 10)"><span class="check-icon">✓</span>Tandai Selesai</button>
+    </div>
+  </div>
+
+  <!-- P11 -->
+  <div class="practice-card" id="p11" data-id="11">
+    <div class="practice-header">
+      <div>
+        <div class="p-num">Praktik 11 · Not Found</div>
+        <div class="p-title">Akses Endpoint yang Tidak Ada (404)</div>
+      </div>
+      <div class="p-badges"><span class="badge b-404">404</span></div>
+    </div>
+    <div class="practice-body">
+      <p>Kirim request ke path yang tidak didefinisikan oleh server untuk memvalidasi penanganan global error 404.</p>
+      <div class="req-block">
+        <div class="req-row"><span class="req-label">Method</span><span class="method-pill DELETE">DELETE</span></div>
+        <div class="req-row"><span class="req-label">URL</span><div class="url-copy"><span>http://localhost:3000/api/v1/tanaman</span><button onclick="copyText('http://localhost:3000/api/v1/tanaman', this)">Salin</button></div></div>
+        <div class="req-row"><span class="req-label">Headers</span><span style="font-size:13px;color:var(--text3)">Tidak ada</span></div>
+      </div>
+      <div class="code-block"><pre style="font-size:12px">{
+  <span class="s">"success"</span>: <span class="num">false</span>,
+  <span class="s">"error"</span>: { <span class="s">"code"</span>: <span class="num">404</span>, <span class="s">"message"</span>: <span class="s">"Endpoint DELETE /api/v1/tanaman tidak ditemukan"</span> }
+}</pre></div>
+      <button class="check-btn" onclick="markDone(this, 11)"><span class="check-icon">✓</span>Tandai Selesai</button>
+    </div>
+  </div>
+
+  <!-- P12 -->
+  <div class="practice-card" id="p12" data-id="12">
+    <div class="practice-header">
+      <div>
+        <div class="p-num">Praktik 12 · cURL</div>
+        <div class="p-title">Testing dengan cURL (Terminal CLI)</div>
+      </div>
+      <div class="p-badges"><span class="badge b-200">200 OK</span></div>
+    </div>
+    <div class="practice-body">
+      <p>Pengujian langsung menggunakan terminal CLI bawaan sistem operasi. Membuktikan API bersifat portabel.</p>
+      <div style="font-size:12px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">1. GET Semua Data Panen</div>
+      <div class="code-block">
+        <div class="code-header"><button class="copy-btn" onclick="copyCode(this)" style="margin-left:auto">Salin</button></div>
+        <pre>curl -X GET http://localhost:3000/api/v1/panen \
+  -H <span class="s">"X-API-Key: tif-api-key-panen-2026"</span></pre>
+      </div>
+      <div style="font-size:12px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">2. POST Tambah Data Baru</div>
+      <div class="code-block">
+        <div class="code-header"><button class="copy-btn" onclick="copyCode(this)" style="margin-left:auto">Salin</button></div>
+        <pre>curl -X POST http://localhost:3000/api/v1/panen \
+  -H <span class="s">"X-API-Key: tif-api-key-panen-2026"</span> \
+  -H <span class="s">"Content-Type: application/json"</span> \
+  -d <span class="s">'{"id_petani":3,"jenis_tanaman":"Kelapa","berat_kg":500}'</span></pre>
+      </div>
+      <div style="font-size:12px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">3. DELETE Data</div>
+      <div class="code-block">
+        <div class="code-header"><button class="copy-btn" onclick="copyCode(this)" style="margin-left:auto">Salin</button></div>
+        <pre>curl -X DELETE http://localhost:3000/api/v1/panen/408 \
+  -H <span class="s">"X-API-Key: tif-api-key-panen-2026"</span></pre>
+      </div>
+      <button class="check-btn" onclick="markDone(this, 12)"><span class="check-icon">✓</span>Tandai Selesai</button>
+    </div>
+  </div>
+</div>
+
+<hr class="div">
+
+<!-- REFERENSI -->
+<div class="section" id="referensi">
+  <div class="section-header">
+    <div class="section-num">6</div>
+    <div class="section-title">Referensi Konsep Materi</div>
+  </div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>HTTP Method</th><th>Operasi DB</th><th>Idempotent</th><th>Status Sukses</th></tr></thead>
+      <tbody>
+        <tr><td><span class="method-pill GET">GET</span></td><td>Read (Baca)</td><td style="color:var(--green)">Ya</td><td>200 OK</td></tr>
+        <tr><td><span class="method-pill POST">POST</span></td><td>Create (Buat)</td><td style="color:var(--red)">Tidak</td><td>201 Created</td></tr>
+        <tr><td><span class="method-pill PUT">PUT</span></td><td>Full Update</td><td style="color:var(--green)">Ya</td><td>200 OK</td></tr>
+        <tr><td><span class="method-pill PATCH">PATCH</span></td><td>Partial Update</td><td style="color:var(--green)">Ya</td><td>200 OK</td></tr>
+        <tr><td><span class="method-pill DELETE">DELETE</span></td><td>Delete (Hapus)</td><td style="color:var(--green)">Ya</td><td>200 OK</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Richardson Maturity Model</h3>
+  <p>Project praktik ini berada pada status <strong>Level 3</strong> (level tertinggi arsitektur RESTful):</p>
+  <div class="level-cards">
+    <div class="level-card">
+      <div class="level-num">0</div>
+      <div class="level-name">POX</div>
+      <div class="level-desc">Satu URL, satu method untuk segala hal. Tidak RESTful.</div>
+    </div>
+    <div class="level-card active">
+      <div class="level-check">✅</div>
+      <div class="level-num">1</div>
+      <div class="level-name">Resources</div>
+      <div class="level-desc">URL spesifik mewakili resource: <code>/panen</code></div>
+    </div>
+    <div class="level-card active">
+      <div class="level-check">✅</div>
+      <div class="level-num">2</div>
+      <div class="level-name">HTTP Verbs</div>
+      <div class="level-desc">GET, POST, PUT, PATCH, DELETE + status code standar</div>
+    </div>
+    <div class="level-card active" style="border-color:var(--accent);background:rgba(99,102,241,.15)">
+      <div class="level-check">✅</div>
+      <div class="level-num" style="color:var(--accent2)">3</div>
+      <div class="level-name" style="color:var(--accent2)">HATEOAS</div>
+      <div class="level-desc">Response API melampirkan metadata <code>_links</code></div>
+    </div>
+  </div>
+</div>
+
+<hr class="div">
+
+<!-- TIPS -->
+<div class="section" id="tips">
+  <div class="section-header">
+    <div class="section-num">7</div>
+    <div class="section-title">Tips & Catatan Penting</div>
+  </div>
+  <div class="tip-card">
+    <div class="tip-header"><span class="tip-icon">💾</span><span class="tip-title">Data In-Memory (Sifat Sementara)</span></div>
+    <div class="tip-body">Data panen disimpan di array JavaScript lokal di RAM server. <strong>Setiap kali server di-restart</strong>, semua manipulasi data akan hilang dan kembali ke data awal. Di industri nyata, data harus disimpan di database persisten (MySQL, MongoDB, PostgreSQL).</div>
+  </div>
+  <div class="tip-card">
+    <div class="tip-header"><span class="tip-icon">🔄</span><span class="tip-title">Pengujian Ke-Idempotent-an</span></div>
+    <div class="tip-body">Buktikan teori idempotent dengan menembak PUT atau DELETE berkali-kali pada ID yang sama. Amati bahwa status akhir data di memory server akan selalu konsisten dan tidak berubah.</div>
+  </div>
+  <div class="tip-card">
+    <div class="tip-header"><span class="tip-icon">🔐</span><span class="tip-title">Security Note (.env File)</span></div>
+    <div class="tip-body">API Key pada praktik ini masih hardcoded langsung di middleware. Di lingkungan industri sesungguhnya, simpan kredensial di file Environment Variable terpisah (<code>.env</code>) yang masuk daftar <code>.gitignore</code> agar tidak bocor ke Git repository.</div>
+  </div>
+</div>
+
+<div class="footer">Mata Kuliah: Integrasi Sistem — Jurusan Teknologi Informasi</div>
+
+</main>
+</div>
+
+<script>
+const done = new Set();
+
+function markDone(btn, id) {
+  if (done.has(id)) {
+    done.delete(id);
+    btn.classList.remove('done');
+    btn.innerHTML = '<span class="check-icon">✓</span>Tandai Selesai';
+    btn.closest('.practice-card').classList.remove('done');
+  } else {
+    done.add(id);
+    btn.classList.add('done');
+    btn.innerHTML = '<span class="check-icon">✓</span>Selesai';
+    btn.closest('.practice-card').classList.add('done');
+  }
+  updateProgress();
+}
+
+function updateProgress() {
+  const total = 12;
+  const count = done.size;
+  document.getElementById('progress-text').textContent = count + '/' + total;
+  document.getElementById('progress-fill').style.width = (count / total * 100) + '%';
+}
+
+function copyCode(btn) {
+  const pre = btn.closest('.code-block').querySelector('pre');
+  navigator.clipboard.writeText(pre.innerText).then(() => {
+    btn.textContent = 'Disalin!';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'Salin'; btn.classList.remove('copied'); }, 2000);
+  });
+}
+
+function copyText(text, btn) {
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = 'Disalin!';
+    setTimeout(() => btn.textContent = 'Salin', 2000);
+  });
+}
+
+// Active nav highlight on scroll
+const sections = document.querySelectorAll('.section, .practice-card');
+const navItems = document.querySelectorAll('.nav-item');
+window.addEventListener('scroll', () => {
+  let current = '';
+  sections.forEach(s => {
+    if (window.scrollY >= s.offsetTop - 100) current = s.id;
+  });
+  navItems.forEach(n => {
+    n.classList.remove('active');
+    if (n.getAttribute('href') === '#' + current) n.classList.add('active');
+  });
+});
+</script>
+</body>
+</html>
